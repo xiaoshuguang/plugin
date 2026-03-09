@@ -1,4 +1,4 @@
-module git.xiaosg.top/root/plugins
+module github.com/xiaoshuguang/plugin
 
 go 1.25.1
 
