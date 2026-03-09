@@ -14,6 +14,7 @@ import (
 type LogPluginConfig struct {
 	EnableRequestID bool   `json:"enable_request_id"` // 是否开启请求ID
 	LogLevel        string `json:"log_level"`         // 日志级别
+	Priority        int    `json:"priority"`
 }
 
 // LogPlugin 日志插件实现
@@ -41,6 +42,10 @@ func (lp *LogPlugin) Priority() int {
 	return lp.priority
 }
 
+func (lp *LogPlugin) SetPriority(priority int) {
+	lp.priority = priority
+}
+
 // Init 实现Plugin接口的Init方法（解析配置）
 func (lp *LogPlugin) Init(configJSON string) error {
 	// 默认配置
@@ -56,6 +61,9 @@ func (lp *LogPlugin) Init(configJSON string) error {
 	// 解析JSON配置
 	if err := json.Unmarshal([]byte(configJSON), &lp.config); err != nil {
 		return fmt.Errorf("解析配置失败：%v", err)
+	}
+	if lp.config.Priority != 0 {
+		lp.SetPriority(lp.config.Priority)
 	}
 	return nil
 }

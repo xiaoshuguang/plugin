@@ -14,7 +14,8 @@ import (
 // ---------------- 插件2：限流插件（RateLimitPlugin） ----------------
 // RateLimitPluginConfig 限流插件配置结构体
 type RateLimitPluginConfig struct {
-	Limit int64 `json:"limit"` // 每秒允许的请求数
+	Limit    int64 `json:"limit"` // 每秒允许的请求数
+	Priority int   `json:"priority"`
 }
 
 // RateLimitPlugin 限流插件实现
@@ -44,6 +45,10 @@ func (rp *RateLimitPlugin) Priority() int {
 	return rp.priority
 }
 
+func (rp *RateLimitPlugin) SetPriority(priority int) {
+	rp.priority = priority
+}
+
 // Init 实现Plugin接口的Init方法（解析配置）
 func (rp *RateLimitPlugin) Init(configJSON string) error {
 	// 默认配置：每秒最多5个请求
@@ -57,6 +62,9 @@ func (rp *RateLimitPlugin) Init(configJSON string) error {
 	// 解析JSON配置
 	if err := json.Unmarshal([]byte(configJSON), &rp.config); err != nil {
 		return fmt.Errorf("解析配置失败：%v", err)
+	}
+	if rp.config.Priority != 0 {
+		rp.SetPriority(rp.config.Priority)
 	}
 	return nil
 }

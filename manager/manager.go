@@ -12,6 +12,7 @@ import (
 
 // PluginManager 插件管理器接口：负责加载、管理、运行所有插件
 type PluginManager interface {
+	RegisterAll() error
 	// Register 注册插件实例
 	Register(plugin plugin.Plugin) error
 	// LoadPlugins 加载所有插件（解析配置，初始化插件）
@@ -25,6 +26,7 @@ type PluginManager interface {
 // pluginManager 插件管理器默认实现
 type pluginManager struct {
 	plugins []plugin.Plugin // 已注册的插件列表
+	loads   []plugin.Plugin // 已加载的插件列表
 	logger  *log.Logger     // 全局日志实例
 }
 
@@ -32,8 +34,20 @@ type pluginManager struct {
 func NewPluginManager(logger *log.Logger) PluginManager {
 	return &pluginManager{
 		plugins: make([]plugin.Plugin, 0),
+		loads:   make([]plugin.Plugin, 0),
 		logger:  logger,
 	}
+}
+
+func (pm *pluginManager) RegisterAll() error {
+	var err error
+	if err = pm.Register(plugin.NewLogPlugin()); err != nil {
+		return err
+	}
+	if err = pm.Register(plugin.NewRateLimitPlugin()); err != nil {
+		return err
+	}
+	return nil
 }
 
 // Register 注册插件
@@ -51,28 +65,32 @@ func (pm *pluginManager) Register(plugin plugin.Plugin) error {
 
 // LoadPlugins 加载并初始化所有插件
 func (pm *pluginManager) LoadPlugins(configMap map[string]string) error {
-	for _, plugin := range pm.plugins {
-		// 获取当前插件的配置（无配置则传空字符串）
-		configJSON := configMap[plugin.Name()]
-		if err := plugin.Init(configJSON); err != nil {
-			return fmt.Errorf("插件 %s 初始化失败：%v", plugin.Name(), err)
+	loads := make([]plugin.Plugin, 0)
+	for _, cp := range pm.plugins {
+		// 获取当前插件的配置
+		if configJSON, ok := configMap[cp.Name()]; ok {
+			if err := cp.Init(configJSON); err != nil {
+				return fmt.Errorf("插件 %s 初始化失败：%v", cp.Name(), err)
+			}
+			pm.logger.Printf("插件 %s 初始化成功（配置：%s）", cp.Name(), configJSON)
+			loads = append(loads, cp)
 		}
-		pm.logger.Printf("插件 %s 初始化成功（配置：%s）", plugin.Name(), configJSON)
 	}
 	// 按优先级排序插件（升序：优先级小的先执行）
-	sort.Slice(pm.plugins, func(i, j int) bool {
-		return pm.plugins[i].Priority() < pm.plugins[j].Priority()
+	sort.Slice(loads, func(i, j int) bool {
+		return loads[i].Priority() < loads[j].Priority()
 	})
+	pm.loads = loads
 	return nil
 }
 
 // RunAll 按优先级执行所有插件
 func (pm *pluginManager) RunAll(c *gin.Context) {
-	pm.logger.Printf("开始执行插件链（共 %d 个插件）", len(pm.plugins))
-	for _, plugin := range pm.plugins {
+	pm.logger.Printf("开始执行插件链（共 %d 个插件）", len(pm.loads))
+	for _, loadPlugin := range pm.loads {
 		start := time.Now()
-		plugin.Handle(c)
+		loadPlugin.Handle(c)
 		// 记录插件执行耗时
-		pm.logger.Printf("插件 %s 执行完成，耗时 %s", plugin.Name(), time.Since(start))
+		pm.logger.Printf("插件 %s 执行完成，耗时 %s", loadPlugin.Name(), time.Since(start))
 	}
 }

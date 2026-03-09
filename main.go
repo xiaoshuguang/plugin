@@ -7,7 +7,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/xiaoshuguang/plugin/manager"
-	"github.com/xiaoshuguang/plugin/plugin"
 )
 
 func main() {
@@ -23,17 +22,14 @@ func main() {
 	pm := manager.NewPluginManager(logger)
 
 	// 3. 注册插件
-	if err = pm.Register(plugin.NewLogPlugin()); err != nil {
-		logger.Fatalf("注册日志插件失败：%v", err)
-	}
-	if err = pm.Register(plugin.NewRateLimitPlugin()); err != nil {
-		logger.Fatalf("注册限流插件失败：%v", err)
+	if err = pm.RegisterAll(); err != nil {
+		logger.Fatalf("注册插件失败：%v", err)
 	}
 
 	// 4. 定义插件配置（JSON字符串）
 	pluginConfig := map[string]string{
-		"log-plugin":        `{"enable_request_id": true, "log_level": "debug"}`, // 日志插件配置
-		"rate-limit-plugin": `{"limit": 3}`,                                      // 限流插件配置（每秒最多3个请求）
+		"rate-limit-plugin": `{"limit": 3,"priority": 1}`,
+		"log-plugin":        `{"enable_request_id": true, "log_level": "debug"}`,
 	}
 
 	// 5. 加载并初始化所有插件
