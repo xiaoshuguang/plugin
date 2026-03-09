@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"os"
 
-	"git.xiaosg.top/root/plugins/manager"
-	"git.xiaosg.top/root/plugins/plugin"
 	"github.com/gin-gonic/gin"
+	"github.com/xiaoshuguang/plugin/manager"
+	"github.com/xiaoshuguang/plugin/plugin"
 )
 
 func main() {

@@ -6,8 +6,8 @@ import (
 	"sort"
 	"time"
 
-	"git.xiaosg.top/root/plugins/plugin"
 	"github.com/gin-gonic/gin"
+	"github.com/xiaoshuguang/plugin/plugin"
 )
 
 // PluginManager 插件管理器接口：负责加载、管理、运行所有插件
